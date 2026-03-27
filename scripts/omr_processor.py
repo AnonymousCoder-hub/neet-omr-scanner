@@ -34,6 +34,7 @@ def process(input_path, output_path, settings):
     img_h, img_w = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     
+    # Get settings (frontend uses camelCase)
     rect = settings['rect']
     rect_x = int(rect['x'])
     rect_y = int(rect['y'])
@@ -47,6 +48,7 @@ def process(input_path, output_path, settings):
     bubble_r = int(settings['bubbleR'])
     
     QUESTIONS_PER_COL = 45
+    NUM_COLS = len(cols)
     
     answers = {}
     stats = {"answered": 0, "unanswered": 0, "invalid": 0}
@@ -55,15 +57,14 @@ def process(input_path, output_path, settings):
     
     # Helper to get Y position with interpolation
     def get_row_y(row):
-        # Interpolate between start_y (row 0) and end_y (row 44)
-        return rect_y + start_y + (end_y - start_y) * (row / (QUESTIONS_PER_COL - 1))
+        return start_y + (end_y - start_y) * (row / (QUESTIONS_PER_COL - 1))
     
     # Draw ALL check positions (gray dots)
     for ci, col_x in enumerate(cols):
         for row in range(QUESTIONS_PER_COL):
             for opt in range(4):
                 abs_x = rect_x + col_x + opt * opt_gap
-                abs_y = get_row_y(row)
+                abs_y = rect_y + get_row_y(row)
                 cv2.circle(img, (int(abs_x), int(abs_y)), 2, (180, 180, 180), -1)
     
     # Detect answers
@@ -75,7 +76,7 @@ def process(input_path, output_path, settings):
             
             for opt in range(4):
                 abs_x = rect_x + col_x + opt * opt_gap
-                abs_y = get_row_y(row)
+                abs_y = rect_y + get_row_y(row)
                 
                 ratio = get_fill_ratio(gray, abs_x, int(abs_y), bubble_r)
                 ratios.append(ratio)
@@ -116,8 +117,10 @@ def process(input_path, output_path, settings):
         "success": True,
         "data": {
             "answers": answers,
-            "statistics": {**stats, "total_questions": 180}
-        }
+            "statistics": {**stats, "total_questions": NUM_COLS * QUESTIONS_PER_COL}
+        },
+        "processor": "python",
+        "processorInfo": "Python + OpenCV - requires server with Python installed"
     }
 
 

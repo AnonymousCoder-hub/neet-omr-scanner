@@ -61,6 +61,9 @@ export default function OMRScanner() {
   const [presets, setPresets] = useState<Preset[]>([])
   const [presetName, setPresetName] = useState('')
   const [showPresetPanel, setShowPresetPanel] = useState(false)
+  
+  // Processing mode: 'python' or 'js'
+  const [processingMode, setProcessingMode] = useState<'python' | 'js'>('python')
 
   const imgRef = useRef<HTMLImageElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -276,7 +279,10 @@ export default function OMRScanner() {
       const fd = new FormData()
       fd.append('file', file)
       fd.append('settings', JSON.stringify(settings))
-      const res = await fetch('/api/omr', { method: 'POST', body: fd })
+      
+      // Use appropriate API endpoint based on mode
+      const endpoint = processingMode === 'js' ? '/api/omr-js' : '/api/omr'
+      const res = await fetch(endpoint, { method: 'POST', body: fd })
       const data = await res.json()
       setResult(data)
     } catch (e) {
@@ -506,6 +512,38 @@ export default function OMRScanner() {
               </div>
             </div>
 
+            {/* Processing Mode Toggle */}
+            <div className="bg-slate-100 rounded-lg p-3">
+              <h3 className="text-sm font-semibold mb-2 text-slate-700">Processing Mode</h3>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setProcessingMode('python')}
+                  className={`flex-1 py-2 px-3 rounded text-sm font-medium transition-colors ${
+                    processingMode === 'python' 
+                      ? 'bg-orange-500 text-white' 
+                      : 'bg-white text-slate-600 border hover:bg-slate-50'
+                  }`}
+                >
+                  🐍 Python (Local)
+                </button>
+                <button
+                  onClick={() => setProcessingMode('js')}
+                  className={`flex-1 py-2 px-3 rounded text-sm font-medium transition-colors ${
+                    processingMode === 'js' 
+                      ? 'bg-yellow-500 text-white' 
+                      : 'bg-white text-slate-600 border hover:bg-slate-50'
+                  }`}
+                >
+                  ⚡ JS (Vercel)
+                </button>
+              </div>
+              <p className="text-xs text-slate-500 mt-2">
+                {processingMode === 'python' 
+                  ? 'Uses Python + OpenCV (requires server)' 
+                  : 'Pure JavaScript (works on Vercel)'}
+              </p>
+            </div>
+
             <Button size="lg" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg py-5" onClick={scan} disabled={processing}>
               {processing ? <><Loader2 className="w-5 h-5 mr-2 animate-spin"/>Scanning...</> : <><Play className="w-5 h-5 mr-2"/>SCAN</>}
             </Button>
@@ -516,6 +554,14 @@ export default function OMRScanner() {
 
             {result?.success && (
               <>
+                {/* Processor Info */}
+                {result.processor && (
+                  <div className={`text-xs p-2 rounded ${result.processor === 'javascript' ? 'bg-yellow-50 text-yellow-700' : 'bg-orange-50 text-orange-700'}`}>
+                    ⚙️ Processed by: <strong>{result.processor === 'javascript' ? 'JavaScript' : 'Python + OpenCV'}</strong>
+                    <span className="text-slate-500 ml-1">({result.processorInfo})</span>
+                  </div>
+                )}
+                
                 <Card className="border-emerald-200 bg-emerald-50"><CardContent className="pt-3">
                   <div className="flex items-center gap-2 mb-2"><CheckCircle2 className="w-4 h-4 text-emerald-500"/><span className="font-bold text-sm">Detected: {result.data.statistics.answered} answers</span></div>
                   <div className="grid grid-cols-4 gap-1 text-center text-xs">
